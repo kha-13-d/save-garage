@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import Network
+import Combine
 
 // Unicast version of the discovery request in vendor/poc/dt_discovery.py.
 // No pairing, authentication, save transfer or console state changes.
