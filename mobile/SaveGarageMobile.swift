@@ -10,6 +10,8 @@ struct SaveGarageMobile: App {
 }
 
 struct BackupView: View {
+    @StateObject private var probe = ConsoleProbe()
+    @State private var consoleIP = ""
     @State private var importing = false
     @State private var status = "No backup imported."
     @State private var backup: URL?
@@ -23,7 +25,11 @@ struct BackupView: View {
                     if let backup { ShareLink(item: backup) { Label("Export backup", systemImage: "square.and.arrow.up") } }
                 }
                 Section("Console") {
-                    Text("Direct PS5 connection unavailable in this build.")
+                    TextField("PS5 local IPv4 address", text: $consoleIP).keyboardType(.decimalPad)
+                    Button("Check console") { probe.discover(ip: consoleIP) }
+                    Button("Cancel check") { probe.cancel() }
+                    Text(probe.status)
+                    Text("Discovery only. Save transfer unavailable.").font(.footnote)
                 }
             }.navigationTitle("SaveGarage Mobile")
             .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
