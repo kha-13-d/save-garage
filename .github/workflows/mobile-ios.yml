@@ -1,6 +1,10 @@
 name: Mobile iOS compile
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-ios.yml'
 permissions:
   contents: read
 jobs:
