@@ -20,7 +20,7 @@ final class ConsoleProbe: ObservableObject {
 
     func discover(ip: String) {
         cancel()
-        guard let address = IPv4Address(ip),
+        guard let address = IPv4Address(ip.trimmingCharacters(in: .whitespacesAndNewlines)),
               let first = address.rawValue.first else {
             status = "Enter your PS5 IPv4 address."
             return
@@ -52,7 +52,10 @@ final class ConsoleProbe: ObservableObject {
                             if let data, data.count <= 4096,
                                let reply = String(data: data, encoding: .utf8),
                                reply.hasPrefix("HTTP/1.1"),
-                               reply.split(whereSeparator: \.isNewline).contains(where: { $0.lowercased() == "host-type:ps5" }) {
+                               reply.split(whereSeparator: \.isNewline).contains(where: { line in
+                                   let fields = line.split(separator: ":", maxSplits: 1)
+                                   return fields.count == 2 && fields[0].lowercased() == "host-type" && fields[1].trimmingCharacters(in: .whitespaces).lowercased() == "ps5"
+                               }) {
                                 self.finish(token, "PS5 discovery response received (not authenticated).")
                             } else {
                                 self.finish(token, error?.localizedDescription ?? "Unrecognized discovery response.")
