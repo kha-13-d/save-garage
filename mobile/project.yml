@@ -1,0 +1,25 @@
+name: SaveGarageMobile
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  SaveGarageMobile:
+    type: application
+    platform: iOS
+    sources:
+      - SaveGarageMobile.swift
+      - ConsoleProbe.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kha13d.savegaragemobile
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Discover your PS5 on your local Wi-Fi network."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  SaveGarageMobile:
+    build:
+      targets:
+        SaveGarageMobile: all
