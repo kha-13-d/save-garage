@@ -15,6 +15,7 @@ struct BackupView: View {
     @State private var importing = false
     @State private var status = "No backup imported."
     @State private var backup: URL?
+    @State private var backups: [URL] = []
     var body: some View {
         NavigationStack {
             Form {
@@ -22,7 +23,13 @@ struct BackupView: View {
                     Text("Unofficial prototype. PS5 transfer and editing are not implemented.")
                     Button("Import existing save file") { importing = true }
                     Text(status).font(.footnote).textSelection(.enabled)
-                    if let backup { ShareLink(item: backup) { Label("Export backup", systemImage: "square.and.arrow.up") } }
+                    if let backup { ShareLink(item: backup) { Label("Export latest backup", systemImage: "square.and.arrow.up") } }
+                }
+                Section("Saved backups") {
+                    if backups.isEmpty { Text("No local backups").foregroundStyle(.secondary) }
+                    ForEach(backups, id: \.self) { item in
+                        ShareLink(item: item) { Text(item.lastPathComponent).font(.caption) }
+                    }
                 }
                 Section("Console") {
                     TextField("PS5 local IPv4 address", text: $consoleIP).keyboardType(.decimalPad)
@@ -32,6 +39,7 @@ struct BackupView: View {
                     Text("Discovery only. Save transfer unavailable.").font(.footnote)
                 }
             }.navigationTitle("SaveGarage Mobile")
+            .task { refreshBackups() }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
                 do {
                     let source = try result.get()
@@ -41,7 +49,10 @@ struct BackupView: View {
                     guard values.isRegularFile == true, let size = values.fileSize, size > 0, size <= 128 * 1024 * 1024 else {
                         throw CocoaError(.fileReadCorruptFile)
                     }
-                    let data = try Data(contentsOf: source)
+                    let handle = try FileHandle(forReadingFrom: source)
+                    defer { try? handle.close() }
+                    let data = try handle.read(upToCount: 128 * 1024 * 1024 + 1) ?? Data()
+                    guard data.count == size, data.count <= 128 * 1024 * 1024 else { throw CocoaError(.fileReadCorruptFile) }
                     let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
                     let folder = root.appendingPathComponent("Backups", isDirectory: true)
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -53,11 +64,17 @@ struct BackupView: View {
                         throw CocoaError(.fileReadCorruptFile)
                     }
                     backup = destination
+                    refreshBackups()
                     status = "Backup copied and verified. SHA-256: " + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
                 } catch {
                     status = error.localizedDescription
                 }
             }
         }
+    }
+    private func refreshBackups() {
+        guard let root = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false) else { return }
+        let folder = root.appendingPathComponent("Backups", isDirectory: true)
+        backups = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])) ?? []).filter { $0.pathExtension == "save" && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 }
