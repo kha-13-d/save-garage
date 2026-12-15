@@ -1,0 +1,19 @@
+name: Mobile iOS compile
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: mobile
+        run: xcodegen generate
+      - name: Compile for iOS simulator
+        working-directory: mobile
+        run: xcodebuild -project SaveGarageMobile.xcodeproj -scheme SaveGarageMobile -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
