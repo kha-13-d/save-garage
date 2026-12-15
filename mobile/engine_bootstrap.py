@@ -5,15 +5,18 @@ import runpy
 import secrets
 from pathlib import Path
 
+def validate(port, token):
+    if type(port) is not int or not 1024 <= port <= 65535:
+        raise ValueError("Invalid local API port")
+    if not isinstance(token, str) or not 32 <= len(token) <= 128 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in token):
+        raise ValueError("Invalid session token")
+
 def configure(root, data, port, token):
     root = Path(root).resolve()
     data = Path(data).resolve()
     if not (root / "engine" / "main.py").is_file():
         raise ValueError("Missing bundled engine")
-    if not 1024 <= int(port) <= 65535:
-        raise ValueError("Invalid local API port")
-    if len(token) < 32 or len(token) > 128 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in token):
-        raise ValueError("Invalid session token")
+    validate(port, token)
     data.mkdir(parents=True, exist_ok=True)
     os.environ.update({
         "SAVEGARAGE_DATA": str(data),
