@@ -1,0 +1,39 @@
+name: Mobile iOS compile
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-ios.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: mobile
+        run: xcodegen generate
+      - name: Compile for iOS simulator
+        working-directory: mobile
+        run: xcodebuild -project SaveGarageMobile.xcodeproj -scheme SaveGarageMobile -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+      - name: Build unsigned device prototype
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: mobile
+        run: |
+          xcodebuild -project SaveGarageMobile.xcodeproj -scheme SaveGarageMobile -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SaveGarageMobile.app Payload/
+          zip -qr SaveGarageMobile-unsigned.ipa Payload
+      - name: Upload unsigned prototype
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaveGarageMobile-unsigned
+          path: mobile/SaveGarageMobile-unsigned.ipa
+          retention-days: 1

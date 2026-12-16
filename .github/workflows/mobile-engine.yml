@@ -1,0 +1,28 @@
+name: Mobile engine regression
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'engine/**'
+      - 'vendor/**'
+      - 'tests/test_mobile_engine.py'
+      - '.github/workflows/mobile-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_mobile_engine.py -v
+
+      - run: python -m unittest discover -s mobile -p 'test_*.py' -v
+
+      - name: Million-case configuration stress test
+        run: python mobile/stress_engine.py
